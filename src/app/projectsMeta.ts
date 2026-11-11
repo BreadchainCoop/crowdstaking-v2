@@ -44,7 +44,7 @@ export const projectsMeta: {
     description:
       "Creating research and events on decentralized tech and the commons.",
     logoSrc: "project/cca.png",
-    active: true,
+    active: false,
     link: "https://www.karmahq.xyz/project/crypto-commons-association-1",
   },
   // La Caisse (formerly Citizen Wallet). The swap to 0x7de0…27Df is queued on
