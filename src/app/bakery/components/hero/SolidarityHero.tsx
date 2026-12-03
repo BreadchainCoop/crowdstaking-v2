@@ -19,22 +19,23 @@ import { HeroImageCarousel } from "./HeroImageCarousel";
 import { SupportFundButton } from "./SupportFundButton";
 import { HowItWorks } from "../HowItWorks";
 
-// Where each stat links out to (on-chain / Dune), matching the existing widgets.
-const DUNE_URL = "https://dune.com/bread_cooperative/solidarity";
+// Where each stat links out to: the BREAD token on Gnosisscan, where the
+// mints and yield claims behind these numbers can be inspected.
+const BREAD_GNOSISSCAN_URL = `https://gnosisscan.io/token/${BREAD_ADDRESS}`;
 const SPARK_URL = "https://app.spark.fi/savings/gnosis/sdai";
 
 // Last-known values, so the hero renders before/without the live sources —
 // mirrors the fallbacks the existing hero widgets each keep.
 const FALLBACK_CIRCULATION = 458485;
-const FALLBACK_BACKERS = 209;
-const FALLBACK_DISTRIBUTED = 46548;
+const FALLBACK_BACKERS = 309;
+const FALLBACK_DISTRIBUTED = 67677;
 
 // Throws on a non-2xx so React Query records an error (and retries) instead
 // of caching an undefined value from the route's error body.
-async function fetchDuneValue(url: string): Promise<number> {
+async function fetchStat(url: string): Promise<number> {
 	const res = await fetch(url);
 	if (!res.ok) throw new Error(`${url} responded ${res.status}`);
-	return ((await res.json()) as { _col0: number })._col0;
+	return ((await res.json()) as { value: number }).value;
 }
 
 // BREAD is 1:1 with USD, so the token amount is shown directly as USD.
@@ -86,11 +87,11 @@ export function SolidarityHero() {
 	// Same query keys as the existing widgets, so TanStack dedupes the fetches.
 	const { data: backers = FALLBACK_BACKERS } = useQuery({
 		queryKey: ["bread-backers"],
-		queryFn: () => fetchDuneValue("/api/bread-backers"),
+		queryFn: () => fetchStat("/api/bread-backers"),
 	});
 	const { data: distributed = FALLBACK_DISTRIBUTED } = useQuery({
 		queryKey: ["total-bread-distributed"],
-		queryFn: () => fetchDuneValue("/api/total-bread-distributed"),
+		queryFn: () => fetchStat("/api/total-bread-distributed"),
 	});
 
 	return (
@@ -126,13 +127,13 @@ export function SolidarityHero() {
 							icon={<CoinVerticalIcon size={20} />}
 							value={usd(distributed)}
 							label="Distributed"
-							href={DUNE_URL}
+							href={BREAD_GNOSISSCAN_URL}
 						/>
 						<HeroStatChip
 							icon={<UsersThreeIcon size={20} />}
 							value={backers.toLocaleString("en-US")}
 							label="Supporters"
-							href={DUNE_URL}
+							href={BREAD_GNOSISSCAN_URL}
 						/>
 						<HeroStatChip
 							icon={<ChartLineUpIcon size={20} />}

@@ -5,9 +5,10 @@ import { Chip } from "./Chip";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "@/app/core/components/ExternalLink";
 import AnimatedNumber from "@/app/components/animated-number";
+import { BREAD_ADDRESS } from "@/constants";
 
-// Value as at when I ran the query
-const FALLBACK_BREAD_BACKERS = 209;
+// Last-known on-chain value, shown until the live count loads.
+const FALLBACK_BREAD_BACKERS = 309;
 
 const formatter = (val: number) => val.toFixed(0);
 
@@ -17,17 +18,15 @@ export const ProjectBackers = () => {
 		queryFn: async () => {
 			const response = await fetch("/api/bread-backers");
 			if (!response.ok) throw new Error(`Failed to fetch backers: ${response.status}`);
-			const res = (await response.json()) as {
-				_col0: number;
-			};
+			const res = (await response.json()) as { value: number };
 
-			return res._col0;
+			return res.value;
 		},
 	});
 
 	return (
 		<ExternalLink
-			href="https://dune.com/bread_cooperative/solidarity"
+			href={`https://gnosisscan.io/token/${BREAD_ADDRESS}`}
 			className="!text-current shrink-0 w-full"
 		>
 			<Chip className="chip-transition w-full">
