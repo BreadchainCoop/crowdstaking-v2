@@ -1,6 +1,5 @@
-import { Hex } from "viem";
 import { Heading2, Body, Caption } from "@breadcoop/ui";
-import { projectsMeta } from "@/app/projectsMeta";
+import { placeholderProjectAddresses } from "@/app/projectsMeta";
 import { StaticProjectProvider } from "@/app/core/context/ProjectContext/ProjectContext";
 import type { TConnectedUserState } from "@/app/core/hooks/useConnectedUser";
 import type { CycleDatesState } from "../useCycleDates";
@@ -48,9 +47,7 @@ export function GovernanceLoading({
 	minRequiredVotingPower: number | null;
 	userVotingPower: bigint | null;
 }) {
-	const activeProjects = (Object.keys(projectsMeta) as Hex[])
-		.filter((address) => projectsMeta[address].active)
-		.toSorted((a, b) => projectsMeta[a].order - projectsMeta[b].order);
+	const activeProjects = placeholderProjectAddresses();
 
 	return (
 		<section

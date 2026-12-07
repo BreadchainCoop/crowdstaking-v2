@@ -68,7 +68,13 @@ function ProjectDisplay({ account }: { account: Hex }) {
 
   return (
     <div>
-      <h3>{projectsMeta[account].name}</h3>
+      <h3>
+        {projectsMeta[account].name}{" "}
+        <span className="text-sm text-neutral-500">
+          {account.slice(0, 6)}…{account.slice(-4)}
+          {!projectsMeta[account].active && " (inactive)"}
+        </span>
+      </h3>
       <div className="text-sm text-neutral-500">
         BREAD:{" "}
         {formatUnits(

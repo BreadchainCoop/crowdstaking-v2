@@ -40,20 +40,24 @@ export const VALUE_CARDS: ValueCard[] = [
   { id: "cl2-postcapitalist", statement: "building a post-capitalist economy", projectNames: ["Crypto Commons Association", "Bread Coop Core"] },
 ];
 
-/** project name -> address, derived from projectsMeta (kept in sync automatically). */
-const addressByName: { [name: string]: Hex } = Object.entries(projectsMeta).reduce(
+/**
+ * project name -> active addresses, derived from projectsMeta (kept in sync
+ * automatically). A name can map to more than one address while a project is
+ * changing address; callers narrow to the addresses the contract lists.
+ */
+const addressesByName: { [name: string]: Hex[] } = Object.entries(projectsMeta).reduce(
   (acc, [addr, meta]) => {
-    // Skip inactive entries so a project that changed address resolves to its current one.
     if (!meta.active) return acc;
-    acc[meta.name] = addr as Hex;
+    (acc[meta.name] ??= []).push(addr as Hex);
     return acc;
   },
-  {} as { [name: string]: Hex },
+  {} as { [name: string]: Hex[] },
 );
 
-/** Resolve a card's project names to active on-chain addresses. */
+/**
+ * Resolve a card's project names to active addresses. May include addresses
+ * not currently on-chain; intersect with the contract's project list.
+ */
 export function cardProjectAddresses(card: ValueCard): Hex[] {
-  return card.projectNames
-    .map((n) => addressByName[n])
-    .filter((a): a is Hex => Boolean(a) && projectsMeta[a]?.active === true);
+  return card.projectNames.flatMap((n) => addressesByName[n] ?? []);
 }
