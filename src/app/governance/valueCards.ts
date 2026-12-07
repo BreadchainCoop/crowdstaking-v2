@@ -55,9 +55,13 @@ const addressesByName: { [name: string]: Hex[] } = Object.entries(projectsMeta).
 );
 
 /**
- * Resolve a card's project names to active addresses. May include addresses
- * not currently on-chain; intersect with the contract's project list.
+ * Resolve a card's project names to the active addresses among `onChain` (the
+ * projects the contract lists now). Narrowing here, not in callers, keeps a
+ * project mid-way through an address change from resolving to both addresses.
  */
-export function cardProjectAddresses(card: ValueCard): Hex[] {
-  return card.projectNames.flatMap((n) => addressesByName[n] ?? []);
+export function cardProjectAddresses(card: ValueCard, onChain: readonly Hex[]): Hex[] {
+  const onChainSet = new Set(onChain);
+  return card.projectNames
+    .flatMap((n) => addressesByName[n] ?? [])
+    .filter((a) => onChainSet.has(a));
 }

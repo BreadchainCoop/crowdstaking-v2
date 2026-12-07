@@ -34,10 +34,11 @@ export function ValueTestHelper({
     cards: ResolvedCard[];
     matchups: [number, number][];
   }>(() => {
-    const activeSet = new Set(activeAddresses);
+    // activeAddresses are the vote form's keys, which the page keeps in step
+    // with the contract's project list.
     const resolved = VALUE_CARDS.map((c) => ({
       statement: c.statement,
-      addresses: cardProjectAddresses(c).filter((a) => activeSet.has(a)),
+      addresses: cardProjectAddresses(c, activeAddresses),
     })).filter((c) => c.addresses.length > 0);
     return { cards: resolved, matchups: buildCardMatchups(resolved) };
   });
