@@ -1,15 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { MarkeeModal } from "@markee_team/sdk/react";
 import type { Address, MarkeeTheme } from "@markee_team/sdk";
 import { Caption } from "@breadcoop/ui";
-import { ArrowUpRightIcon } from "@phosphor-icons/react";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
+import { revalidateMarkee } from "./markeeActions";
+
+// Load the SDK only when someone opens the modal.
+const MarkeeModal = dynamic(
+	() => import("@markee_team/sdk/react").then((m) => m.MarkeeModal),
+	{ ssr: false }
+);
 
 // The public page Markee checks for the board marker ("Served on" + 1Hive
 // campaign verification). It must be the deployed origin, without redirects.
 const PUBLIC_SITE_URL = "https://fund.bread.coop";
+const PUBLIC_HOSTS = new Set(["fund.bread.coop", "www.fund.bread.coop"]);
 
 // Bread Coop brand tokens (@breadcoop/ui theme.css), with square corners to
 // match the rest of the app.
@@ -50,38 +58,44 @@ const theme: MarkeeTheme = {
  */
 export function MarkeeChangeMessage({ address }: { address: Address }) {
 	const [open, setOpen] = useState(false);
+	const [siteUrl, setSiteUrl] = useState<string>();
 	const router = useRouter();
 
-	const siteUrl =
-		typeof window !== "undefined" &&
-		window.location.origin === PUBLIC_SITE_URL
-			? PUBLIC_SITE_URL
-			: undefined;
+	// Read the host in the click handler (not during render) to avoid a
+	// hydration mismatch.
+	const openModal = () => {
+		setSiteUrl(
+			PUBLIC_HOSTS.has(window.location.hostname) ? PUBLIC_SITE_URL : undefined
+		);
+		setOpen(true);
+	};
 
 	return (
 		<>
 			<button
 				type="button"
-				onClick={() => setOpen(true)}
+				onClick={openModal}
 				className="group flex shrink-0 items-center gap-1 text-primary-orange hover:underline"
 			>
 				<Caption className="font-bold">Change message</Caption>
-				<ArrowUpRightIcon
-					size={16}
-					className="transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
-				/>
+				<PencilSimpleIcon size={16} />
 			</button>
-			<MarkeeModal
-				open={open}
-				onClose={() => setOpen(false)}
-				placement={{ kind: "board", chainId: 8453, address }}
-				siteUrl={siteUrl}
-				theme={theme}
-				onEvent={(event) => {
-					// Only "confirmed" means Markee verified the payment.
-					if (event.type === "confirmed") router.refresh();
-				}}
-			/>
+			{open && (
+				<MarkeeModal
+					open
+					onClose={() => setOpen(false)}
+					placement={{ kind: "board", chainId: 8453, address }}
+					siteUrl={siteUrl}
+					theme={theme}
+					onEvent={async (event) => {
+						// Only "confirmed" means Markee verified the payment.
+						if (event.type !== "confirmed") return;
+						// Bust the cached fetch, or refresh() returns the old message.
+						await revalidateMarkee();
+						router.refresh();
+					}}
+				/>
+			)}
 		</>
 	);
 }
