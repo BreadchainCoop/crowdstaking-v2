@@ -27,7 +27,13 @@ export function useCurrentVotes(
   });
 
   return useQuery({
-    queryKey: ["getVotesForCurrentRound", userAddress],
+    // Keyed by cycle (as a string: query keys can't hold bigints) so a new
+    // cycle fetches its own votes at once instead of showing the last one's.
+    queryKey: [
+      "getVotesForCurrentRound",
+      userAddress,
+      lastClaimedBlockNumber?.toString() ?? null,
+    ],
     // Gnosis blocks land every ~5s, so polling faster only repeats the same scan.
     refetchInterval: 5_000,
     enabled: !!lastClaimedBlockNumber,

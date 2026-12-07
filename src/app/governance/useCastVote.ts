@@ -53,8 +53,8 @@ export function useCastVote(
         (acc, vote) => {
           if (vote.account !== userAddress) return acc;
           if (!acc) return vote;
-          if ((acc.blockTimestamp = vote.blockTimestamp)) return vote;
-          return vote.blockTimestamp > acc.blockTimestamp ? vote : acc;
+          // Logs arrive in block order, so on a tie the later one is newer.
+          return vote.blockTimestamp >= acc.blockTimestamp ? vote : acc;
         },
         null
       );
