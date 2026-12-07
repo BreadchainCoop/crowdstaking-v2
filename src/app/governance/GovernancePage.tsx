@@ -139,20 +139,26 @@ export function GovernancePage({ markee }: { markee?: ReactNode }) {
 
 		const onChain = currentVotingDistribution.data[0];
 		const key = projectsKey(onChain);
-		if (voteFormState?.projectsKey === key) return;
+		const castVoteData = castVote.data;
 
-		// First load starts from the user's cast vote, if any. A changed project
-		// list keeps the in-progress form, carrying points over by project name.
-		const projects = buildFormProjects(
-			onChain,
-			voteFormState ? voteFormState.projects : castVote.data ?? null
-		);
-		setVoteFormState({
-			projects,
-			totalPoints: sumPoints(projects),
-			projectsKey: key,
+		// Functional update, so the effect doesn't depend on voteFormState.
+		// Returning the same state when the list is unchanged skips the re-render.
+		setVoteFormState((state) => {
+			if (state?.projectsKey === key) return state;
+			// First load starts from the user's cast vote, if any. A changed
+			// project list keeps the in-progress form, carrying points over by
+			// project name.
+			const projects = buildFormProjects(
+				onChain,
+				state ? state.projects : castVoteData ?? null
+			);
+			return {
+				projects,
+				totalPoints: sumPoints(projects),
+				projectsKey: key,
+			};
 		});
-	}, [currentVotingDistribution, voteFormState, castVote]);
+	}, [currentVotingDistribution, castVote]);
 
 	const resetFormState = useCallback(() => {
 		if (
