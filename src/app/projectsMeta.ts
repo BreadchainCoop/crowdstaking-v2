@@ -39,7 +39,16 @@ export const projectsMeta: {
     active: true,
     link: "https://www.karmahq.xyz/project/crypto-commons-association-1",
   },
+  // Former Citizen Wallet address, kept (inactive) so historical cycles still render.
   "0xA232F16aB37C9a646f91Ba901E92Ed1Ba4B7b544": {
+    name: "Citizen Wallet",
+    order: 3,
+    description: "Open source tool stack to support Web3 community currencies.",
+    logoSrc: "project/citizen_wallet.png",
+    active: false,
+    link: "https://www.karmahq.xyz/project/citizen-wallet-2",
+  },
+  "0x7de041Fa35ab466e6E725dad60b960f654E727Df": {
     name: "Citizen Wallet",
     order: 3,
     description: "Open source tool stack to support Web3 community currencies.",

@@ -43,6 +43,8 @@ export const VALUE_CARDS: ValueCard[] = [
 /** project name -> address, derived from projectsMeta (kept in sync automatically). */
 const addressByName: { [name: string]: Hex } = Object.entries(projectsMeta).reduce(
   (acc, [addr, meta]) => {
+    // Skip inactive entries so a project that changed address resolves to its current one.
+    if (!meta.active) return acc;
     acc[meta.name] = addr as Hex;
     return acc;
   },
