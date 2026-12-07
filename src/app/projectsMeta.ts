@@ -39,23 +39,23 @@ export const projectsMeta: {
     active: true,
     link: "https://www.karmahq.xyz/project/crypto-commons-association-1",
   },
-  // Citizen Wallet is moving from 0xA232…b544 to 0x7de0…27Df. The swap is
+  // La Caisse (formerly Citizen Wallet) is moving from 0xA232…b544 to 0x7de0…27Df. The swap is
   // queued on the YieldDistributor and applies at the next distributeYield(),
   // so both stay active: the UI renders whichever one the contract lists.
   // TODO: set the old address to `active: false` once the swap has applied.
   "0xA232F16aB37C9a646f91Ba901E92Ed1Ba4B7b544": {
-    name: "Citizen Wallet",
+    name: "La Caisse",
     order: 3,
     description: "Open source tool stack to support Web3 community currencies.",
-    logoSrc: "project/citizen_wallet.png",
+    logoSrc: "project/la_caisse.png",
     active: true,
     link: "https://www.karmahq.xyz/project/citizen-wallet-2",
   },
   "0x7de041Fa35ab466e6E725dad60b960f654E727Df": {
-    name: "Citizen Wallet",
+    name: "La Caisse",
     order: 3,
     description: "Open source tool stack to support Web3 community currencies.",
-    logoSrc: "project/citizen_wallet.png",
+    logoSrc: "project/la_caisse.png",
     active: true,
     link: "https://www.karmahq.xyz/project/citizen-wallet-2",
   },
