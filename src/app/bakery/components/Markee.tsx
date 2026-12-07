@@ -2,6 +2,7 @@ import { Body, Caption } from "@breadcoop/ui";
 // dist/ssr: context-free icons usable in server components
 import { MegaphoneSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { MarkeeChangeMessage } from "./MarkeeChangeMessage";
+import { MARKEE_CACHE_TAG } from "./markeeCache";
 
 export const MARKEE_ADDRESS = "0x87ce8464f3262cbb23ebeb618622b608bdeeae04" as const;
 const FALLBACK_MESSAGE = "Be the first to set a message on the Solidarity Fund.";
@@ -12,7 +13,7 @@ async function getMarkee(): Promise<MarkeeData | null> {
 	try {
 		const res = await fetch(
 			`https://www.markee.xyz/api/embed/${MARKEE_ADDRESS}`,
-			{ next: { revalidate: 60 } }
+			{ next: { revalidate: 60, tags: [MARKEE_CACHE_TAG] } }
 		);
 		if (!res.ok) return null;
 		return (await res.json()) as MarkeeData;
