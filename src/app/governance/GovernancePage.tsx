@@ -16,7 +16,7 @@ import { Spinner } from "../core/components/Icons/Spinner";
 import { useCycleDates } from "./useCycleDates";
 import { useMinRequiredVotingPower } from "./useMinRequiredVotingPower";
 // import { InfoCallout } from "./components/InfoCallout";
-import { projectsMeta } from "../projectsMeta";
+import { getProjectMeta, projectsMeta } from "../projectsMeta";
 import { PageGrid } from "./components/PageGrid";
 import { ProjectsProvider } from "@/app/core/context/ProjectContext/ProjectContext";
 import { useVotingPower } from "./context/VotingPowerContext";
@@ -334,8 +334,8 @@ export function GovernancePage({ markee }: { markee?: ReactNode }) {
 							}))
 							.toSorted((a, b) => {
 								return (
-									projectsMeta[a.account].order -
-									projectsMeta[b.account].order
+									getProjectMeta(a.account).order -
+									getProjectMeta(b.account).order
 								);
 							})
 							.map((project, i) => {
@@ -373,9 +373,12 @@ export function GovernancePage({ markee }: { markee?: ReactNode }) {
 							})}
 						<CastVotePanel
 							user={user}
-							userVote={Object.keys(voteFormState.projects).map(
+							userVote={/* One entry per on-chain project, in contract
+							order. The form only holds active projects, so any other
+							on-chain project gets 0 instead of shifting the array. */
+							currentVotingDistribution.data[0].map(
 								(account) =>
-									voteFormState.projects[account as Hex]
+									voteFormState.projects[account] ?? 0
 							)}
 							userHasVoted={userHasVoted}
 							userCanVote={userCanVote}

@@ -1,6 +1,9 @@
 import { Hex } from "viem";
 
-import { projectsMeta } from "@/app/projectsMeta";
+import {
+	placeholderProjectAddresses,
+	projectsMeta,
+} from "@/app/projectsMeta";
 import { formatVotePercentage } from "@/app/core/util/formatter";
 import { CurrentVotingDistributionState } from "../useCurrentVotingDistribution";
 import { CardBox } from "@/app/core/components/CardBox";
@@ -41,12 +44,7 @@ export function ResultsPanel({
 	// Before the distribution loads, show every active project with "--%" so the
 	// labels are in place and only the numbers fill in.
 	const placeholderProjects = useMemo(
-		() =>
-			(Object.keys(projectsMeta) as Hex[])
-				.filter((address) => projectsMeta[address].active)
-				.toSorted(
-					(a, b) => projectsMeta[a].order - projectsMeta[b].order
-				),
+		() => placeholderProjectAddresses(),
 		[]
 	);
 
