@@ -31,6 +31,46 @@ import { sleep } from "@/utils/sleep";
 import SafeAppsSDK from "@safe-global/safe-apps-sdk/dist/src/sdk";
 import { TransactionStatus } from "@safe-global/safe-apps-sdk";
 
+type VoteFormProjects = { [key: Hex]: number };
+
+/** Identifies an on-chain project list, so the form can tell when it changed. */
+function projectsKey(onChain: readonly Hex[]): string {
+	return onChain.join(",");
+}
+
+function sumPoints(projects: VoteFormProjects): number {
+	return Object.values(projects).reduce((acc, points) => acc + points, 0);
+}
+
+/**
+ * Vote form entries for the active projects the contract lists, keyed by their
+ * current addresses. Points come from `source` by address, or else from a
+ * `source` address with the same project name, so a project whose address was
+ * swapped keeps its points.
+ */
+function buildFormProjects(
+	onChain: readonly Hex[],
+	source: VoteFormProjects | null
+): VoteFormProjects {
+	const pointsByName: { [name: string]: number } = {};
+	if (source) {
+		for (const address of Object.keys(source) as Hex[]) {
+			const meta = projectsMeta[address];
+			if (meta && pointsByName[meta.name] === undefined) {
+				pointsByName[meta.name] = source[address];
+			}
+		}
+	}
+
+	return onChain.reduce<VoteFormProjects>((acc, address) => {
+		const meta = projectsMeta[address];
+		// Only include active projects in the vote form
+		if (!meta?.active) return acc;
+		acc[address] = source?.[address] ?? pointsByName[meta.name] ?? 0;
+		return acc;
+	}, {});
+}
+
 export function GovernancePage({ markee }: { markee?: ReactNode }) {
 	const { transactionsState, transactionsDispatch } = useTransactions();
 	const { user, isSafe } = useConnectedUser();
@@ -48,8 +88,10 @@ export function GovernancePage({ markee }: { markee?: ReactNode }) {
 	const { cycleDates } = useCycleDates(cycleLength);
 
 	const [voteFormState, setVoteFormState] = useState<null | {
-		projects: { [key: Hex]: number };
+		projects: VoteFormProjects;
 		totalPoints: number;
+		// The on-chain project list the form was built for (see projectsKey).
+		projectsKey: string;
 	}>(null);
 	const [isRecasting, setIsRecasting] = useState<boolean>(false);
 	const [showValueTest, setShowValueTest] = useState<boolean>(false);
@@ -84,41 +126,32 @@ export function GovernancePage({ markee }: { markee?: ReactNode }) {
 		}
 	}, [castVote, currentVotingDistribution, cycleDates, cycleLength]);
 
+	// Build the form on first load, and rebuild it whenever the contract's
+	// project list changes. The distribution refetches while the page is open,
+	// and distributeYield() can swap a project's address mid-session; keeping a
+	// form keyed by the old address would silently cast 0 for that project.
 	useEffect(() => {
-		if (voteFormState?.projects) return;
 		if (
-			currentVotingDistribution.status === "SUCCESS" &&
-			castVote.status === "SUCCESS"
-		) {
-			const projects = castVote.data
-				? Object.keys(castVote.data).reduce<{ [key: Hex]: number }>(
-						(acc, cur) => {
-							// Only include active projects from cast vote data
-							if (projectsMeta[cur as Hex]?.active) {
-								acc[cur as Hex] = castVote.data![cur as Hex];
-							}
-							return acc;
-						},
-						{}
-				  )
-				: currentVotingDistribution.data[0].reduce<{
-						[key: Hex]: number;
-				  }>((acc, cur, i) => {
-						// Only include active projects in the vote form
-						if (projectsMeta[cur]?.active) {
-							acc[cur] = 0;
-						}
-						return acc;
-				  }, {});
-			const totalPoints = Object.keys(projects).reduce(
-				(acc, cur) => acc + projects[cur as Hex],
-				0
-			);
-			setVoteFormState({
-				projects,
-				totalPoints,
-			});
-		}
+			currentVotingDistribution.status !== "SUCCESS" ||
+			castVote.status !== "SUCCESS"
+		)
+			return;
+
+		const onChain = currentVotingDistribution.data[0];
+		const key = projectsKey(onChain);
+		if (voteFormState?.projectsKey === key) return;
+
+		// First load starts from the user's cast vote, if any. A changed project
+		// list keeps the in-progress form, carrying points over by project name.
+		const projects = buildFormProjects(
+			onChain,
+			voteFormState ? voteFormState.projects : castVote.data ?? null
+		);
+		setVoteFormState({
+			projects,
+			totalPoints: sumPoints(projects),
+			projectsKey: key,
+		});
 	}, [currentVotingDistribution, voteFormState, castVote]);
 
 	const resetFormState = useCallback(() => {
@@ -128,35 +161,12 @@ export function GovernancePage({ markee }: { markee?: ReactNode }) {
 		)
 			return;
 
-		const projects = castVote.data
-			? Object.keys(castVote.data).reduce<{ [key: Hex]: number }>(
-					(acc, cur) => {
-						// Only include active projects from cast vote data
-						if (projectsMeta[cur as Hex]?.active) {
-							acc[cur as Hex] = castVote.data![cur as Hex];
-						}
-						return acc;
-					},
-					{}
-			  )
-			: currentVotingDistribution.data[0].reduce<{
-					[key: Hex]: number;
-			  }>((acc, cur, i) => {
-					// Only include active projects in the vote form
-					if (projectsMeta[cur]?.active) {
-						acc[cur] = 0;
-					}
-					return acc;
-			  }, {});
-
-		const totalPoints = Object.keys(projects).reduce(
-			(acc, cur) => acc + projects[cur as Hex],
-			0
-		);
-
+		const onChain = currentVotingDistribution.data[0];
+		const projects = buildFormProjects(onChain, castVote.data ?? null);
 		setVoteFormState({
 			projects,
-			totalPoints,
+			totalPoints: sumPoints(projects),
+			projectsKey: projectsKey(onChain),
 		});
 	}, [castVote, currentVotingDistribution]);
 
@@ -204,11 +214,7 @@ export function GovernancePage({ markee }: { markee?: ReactNode }) {
 				acc[cur as Hex] = points[cur as Hex] ?? 0;
 				return acc;
 			}, {});
-			const totalPoints = Object.keys(projects).reduce(
-				(acc, cur) => acc + projects[cur as Hex],
-				0
-			);
-			return { projects, totalPoints };
+			return { ...state, projects, totalPoints: sumPoints(projects) };
 		});
 		setShowValueTest(false);
 	}

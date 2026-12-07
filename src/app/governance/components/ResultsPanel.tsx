@@ -1,6 +1,7 @@
 import { Hex } from "viem";
 
 import {
+	getProjectMeta,
 	placeholderProjectAddresses,
 	projectsMeta,
 } from "@/app/projectsMeta";
@@ -30,8 +31,8 @@ export function ResultsPanel({
 			})
 			.toSorted((a, b) => {
 				return (
-					projectsMeta[Object.keys(a)[0] as Hex].order -
-					projectsMeta[Object.keys(b)[0] as Hex].order
+					getProjectMeta(Object.keys(a)[0] as Hex).order -
+					getProjectMeta(Object.keys(b)[0] as Hex).order
 				);
 			});
 		const totalPoints = distribution.data[1].reduce(
@@ -111,7 +112,7 @@ function ResultsProject({
 	return (
 		<div className="grid grid-cols-1 gap-2">
 			<Body className="flex gap-2">
-				<span className="grow font-bold">{projectsMeta[address].name}</span>
+				<span className="grow font-bold">{getProjectMeta(address).name}</span>
 				<span className="text-surface-ink">
 					{projectPoints === null ? (
 						<Pending sample="00.0%" />

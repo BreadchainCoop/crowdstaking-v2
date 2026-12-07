@@ -115,19 +115,21 @@ export const projectsMeta: {
  * Active project addresses for placeholder/loading UI that renders before the
  * on-chain project list is available, sorted by `order`. One address per
  * project name, so a project mid-way through an address change (two active
- * entries sharing a name) is listed once.
+ * entries sharing a name) is listed once, under the entry defined last: list
+ * a project's new address after its old one.
  */
 export function placeholderProjectAddresses(): Hex[] {
   const seen = new Set<string>();
   return (Object.keys(projectsMeta) as Hex[])
     .filter((address) => projectsMeta[address].active)
-    .toSorted((a, b) => projectsMeta[a].order - projectsMeta[b].order)
+    .toReversed()
     .filter((address) => {
       const { name } = projectsMeta[address];
       if (seen.has(name)) return false;
       seen.add(name);
       return true;
-    });
+    })
+    .toSorted((a, b) => projectsMeta[a].order - projectsMeta[b].order);
 }
 
 /**
