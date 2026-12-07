@@ -7,6 +7,14 @@ export type ProjectMeta = {
   logoSrc: string;
   active: boolean;
   link: string;
+  /**
+   * Set on a project's old address while it moves to a new one: the new
+   * address, which has its own entry. Both stay `active` until the on-chain
+   * swap applies, so the UI renders whichever the contract lists; UI that
+   * renders before that list is known uses the new address. Once the swap
+   * has applied, set this entry to `active: false` and remove `replacedBy`.
+   */
+  replacedBy?: Hex;
 };
 
 export const projectsMeta: {
@@ -39,10 +47,9 @@ export const projectsMeta: {
     active: true,
     link: "https://www.karmahq.xyz/project/crypto-commons-association-1",
   },
-  // La Caisse (formerly Citizen Wallet) is moving from 0xA232…b544 to 0x7de0…27Df. The swap is
-  // queued on the YieldDistributor and applies at the next distributeYield(),
-  // so both stay active: the UI renders whichever one the contract lists.
-  // TODO: set the old address to `active: false` once the swap has applied.
+  // La Caisse (formerly Citizen Wallet). The swap to 0x7de0…27Df is queued on
+  // the YieldDistributor and applies at the next distributeYield().
+  // TODO: once it has applied, set `active: false` and remove `replacedBy`.
   "0xA232F16aB37C9a646f91Ba901E92Ed1Ba4B7b544": {
     name: "La Caisse",
     order: 3,
@@ -50,6 +57,7 @@ export const projectsMeta: {
     logoSrc: "project/la_caisse.png",
     active: true,
     link: "https://www.karmahq.xyz/project/citizen-wallet-2",
+    replacedBy: "0x7de041Fa35ab466e6E725dad60b960f654E727Df",
   },
   "0x7de041Fa35ab466e6E725dad60b960f654E727Df": {
     name: "La Caisse",
@@ -113,22 +121,16 @@ export const projectsMeta: {
 
 /**
  * Active project addresses for placeholder/loading UI that renders before the
- * on-chain project list is available, sorted by `order`. One address per
- * project name, so a project mid-way through an address change (two active
- * entries sharing a name) is listed once, under the entry defined last: list
- * a project's new address after its old one.
+ * on-chain project list is available, sorted by `order`. A project moving to
+ * a new address is listed once, under the new address: entries with
+ * `replacedBy` are skipped.
  */
 export function placeholderProjectAddresses(): Hex[] {
-  const seen = new Set<string>();
   return (Object.keys(projectsMeta) as Hex[])
-    .filter((address) => projectsMeta[address].active)
-    .toReversed()
-    .filter((address) => {
-      const { name } = projectsMeta[address];
-      if (seen.has(name)) return false;
-      seen.add(name);
-      return true;
-    })
+    .filter(
+      (address) =>
+        projectsMeta[address].active && !projectsMeta[address].replacedBy
+    )
     .toSorted((a, b) => projectsMeta[a].order - projectsMeta[b].order);
 }
 
