@@ -37,7 +37,7 @@ export function useDistributions(index: number = 0) {
       Authorization: `Bearer ${API_KEY}`,
     },
   });
-  const { data } = useQuery<QueryResponse>({
+  const { data, isError } = useQuery<QueryResponse>({
     placeholderData: keepPreviousData,
     queryKey: ["subgraphs", index],
     async queryFn() {
@@ -107,5 +107,6 @@ export function useDistributions(index: number = 0) {
     cycleDistribution,
     totalDistributions: data?.yieldDistributeds.length,
     totalDistributed,
+    isError,
   };
 }

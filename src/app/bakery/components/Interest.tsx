@@ -25,10 +25,13 @@ export const Interest = () => {
 	const [yieldIncrement, setYieldIncrement] = useState(0);
 
 	// Same subgraph query as the governance page's distribution history.
-	const { totalDistributed } = useDistributions(0);
+	const { totalDistributed, isError: totalDistributedError } =
+		useDistributions(0);
 	const totalBreadDistributed =
 		totalDistributed ?? FALLBACK_TOTAL_BREAD_DISTRIBUTED;
-	const totalBreadDistributedPending = totalDistributed === undefined;
+	// If the subgraph fails, stop waiting and show the fallback total.
+	const totalBreadDistributedPending =
+		totalDistributed === undefined && !totalDistributedError;
 
 	const { data: apyData = FALLBACK_APY_VALUE, status: apyStatus } =
 		useVaultAPY();
