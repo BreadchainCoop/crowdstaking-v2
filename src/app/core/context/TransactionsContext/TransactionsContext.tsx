@@ -4,6 +4,8 @@ import {
   useContext,
   useReducer,
   useMemo,
+  useEffect,
+  useRef,
 } from "react";
 import {
   TTransactionsDispatch,
@@ -12,6 +14,7 @@ import {
 } from "./TransactionsReducer";
 import { TransactionWatcher } from "./TransactionsWatcher";
 import { SafeTransactionWatcher } from "./SafeTransactionWatcher";
+import { useRefreshBackersAfterBake } from "../../hooks/useRefreshBackersAfterBake";
 
 const TransactionsContext = createContext<
   | {
@@ -26,6 +29,18 @@ function TransactionsProvider({ children }: { children: ReactNode }) {
     new: null,
     submitted: [],
   });
+
+  // Refresh the Supporters count after each confirmed bake (wallet or Safe).
+  const refreshBackers = useRefreshBackersAfterBake();
+  const handledBakes = useRef(new Set<string>());
+  useEffect(() => {
+    for (const tx of state.submitted) {
+      if (tx.status !== "CONFIRMED" || tx.data.type !== "BAKE") continue;
+      if (handledBakes.current.has(tx.hash)) continue;
+      handledBakes.current.add(tx.hash);
+      refreshBackers();
+    }
+  }, [state.submitted, refreshBackers]);
 
   const value = useMemo(
     () => ({ transactionsState: state, transactionsDispatch: dispatch }),
