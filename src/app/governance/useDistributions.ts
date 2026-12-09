@@ -95,8 +95,17 @@ export function useDistributions(index: number = 0) {
     };
   }
 
+  // Everything paid out across all cycles, in BREAD (= USD).
+  const totalDistributed = data
+    ? data.yieldDistributeds.reduce(
+        (sum, d) => sum + Number(formatUnits(BigInt(d.yield), 18)),
+        0
+      )
+    : undefined;
+
   return {
     cycleDistribution,
     totalDistributions: data?.yieldDistributeds.length,
+    totalDistributed,
   };
 }

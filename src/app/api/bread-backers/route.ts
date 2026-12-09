@@ -1,13 +1,12 @@
 import { NextResponse } from "next/server";
-import { getBreadStats } from "@/lib/breadStats";
+import { getBackersCount } from "@/lib/breadStats";
 
-// Read on request (cached in getBreadStats), not at build time.
+// Read on request (cached in @/lib/breadStats), not at build time.
 export const dynamic = "force-dynamic";
 
 export async function GET() {
 	try {
-		const { backers } = await getBreadStats();
-		return NextResponse.json({ value: backers });
+		return NextResponse.json({ value: await getBackersCount() });
 	} catch (error) {
 		console.error("Failed to read BREAD stats from Gnosis", error);
 		return NextResponse.json(

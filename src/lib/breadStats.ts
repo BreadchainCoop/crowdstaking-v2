@@ -3,7 +3,6 @@ import {
 	createPublicClient,
 	http,
 	parseAbiItem,
-	formatUnits,
 	zeroAddress,
 } from "viem";
 import { gnosis } from "viem/chains";
@@ -23,49 +22,73 @@ const TRANSFER = parseAbiItem(
 );
 const CLAIMED_YIELD = parseAbiItem("event ClaimedYield(uint256 amount)");
 
-export type BreadStats = {
-	/** Unique addresses that have baked (minted) BREAD. */
-	backers: number;
-	/** Total yield claimed from the BREAD contract for distribution, in BREAD (= USD). */
-	distributed: number;
-};
+const client = createPublicClient({ chain: gnosis, transport: http(RPC_URL) });
 
-async function fetchBreadStats(): Promise<BreadStats> {
-	const client = createPublicClient({ chain: gnosis, transport: http(RPC_URL) });
-
+/**
+ * Unique addresses that minted BREAD between two blocks (inclusive).
+ *
+ * claimYield() mints the yield to the distributor in the same transaction
+ * as ClaimedYield; those mints aren't supporters baking BREAD, so they're
+ * left out.
+ */
+async function readBackers(fromBlock: bigint, toBlock: bigint) {
 	const [mints, claims] = await Promise.all([
 		client.getLogs({
 			address: BREAD_ADDRESS,
 			event: TRANSFER,
 			args: { from: zeroAddress },
-			fromBlock: BREAD_DEPLOY_BLOCK,
+			fromBlock,
+			toBlock,
 		}),
 		client.getLogs({
 			address: BREAD_ADDRESS,
 			event: CLAIMED_YIELD,
-			fromBlock: BREAD_DEPLOY_BLOCK,
+			fromBlock,
+			toBlock,
 		}),
 	]);
 
-	// claimYield() mints the yield to the distributor in the same transaction
-	// as ClaimedYield; those mints aren't supporters baking BREAD.
 	const claimTxs = new Set(claims.map((log) => log.transactionHash));
 	const backers = new Set(
 		mints
 			.filter((log) => !claimTxs.has(log.transactionHash))
 			.map((log) => log.args.to!.toLowerCase())
 	);
-
-	const distributedWei = claims.reduce((sum, log) => sum + log.args.amount!, BigInt(0));
-
-	return {
-		backers: backers.size,
-		distributed: Math.floor(Number(formatUnits(distributedWei, 18))),
-	};
+	return Array.from(backers);
 }
 
-// Scanning the full log history takes a few seconds, so share one result
-// across requests and refresh it hourly. Errors aren't cached.
-export const getBreadStats = unstable_cache(fetchBreadStats, ["bread-stats"], {
-	revalidate: 3600,
-});
+// The full history takes a few seconds to scan, so it's cached for an hour.
+// It records the block it scanned up to so newer blocks can be read cheaply
+// on top. The cache JSON-serialises values, hence the block as a string.
+const getBackersHistory = unstable_cache(
+	async () => {
+		const toBlock = await client.getBlockNumber();
+		const backers = await readBackers(BREAD_DEPLOY_BLOCK, toBlock);
+		return { toBlock: toBlock.toString(), backers };
+	},
+	["bread-backers-history"],
+	{ revalidate: 3600 }
+);
+
+// Supporters join whenever someone bakes, so blocks after the hourly scan
+// are read on top of it. That range is small, so it's cheap to refresh
+// every 10 seconds.
+const getBackersSince = unstable_cache(
+	async (fromBlock: string) => {
+		const latest = await client.getBlockNumber();
+		const from = BigInt(fromBlock);
+		if (latest < from) return [];
+		return readBackers(from, latest);
+	},
+	["bread-backers-since"],
+	{ revalidate: 10 }
+);
+
+/** Unique addresses that have baked (minted) BREAD, up to ~10 seconds old. */
+export async function getBackersCount(): Promise<number> {
+	const history = await getBackersHistory();
+	const recent = await getBackersSince(
+		(BigInt(history.toBlock) + BigInt(1)).toString()
+	);
+	return new Set(history.backers.concat(recent)).size;
+}

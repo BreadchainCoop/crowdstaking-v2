@@ -5,7 +5,6 @@ import {
 	useClaimableYield,
 } from "@/app/governance/useClaimableYield";
 import { Body, Heading3, Logo } from "@breadcoop/ui";
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState, useEffect, useMemo } from "react";
 import { formatBalance } from "@/app/core/util/formatter";
 import { useRefetchOnBlockChange } from "@/app/core/hooks/useRefetchOnBlockChange";
@@ -14,10 +13,7 @@ import { formatUnits } from "viem";
 import { useActiveChain } from "@/app/core/hooks/useActiveChain";
 import { FALLBACK_APY_VALUE, useVaultAPY } from "@/app/core/hooks/useVaultAPY";
 import { useAnimatedNumber } from "@/app/components/animated-number";
-
-interface Response {
-	_col0: number;
-}
+import { useDistributions } from "@/app/governance/useDistributions";
 
 // More than 60k has been distributed, so this stays just under the real total.
 const FALLBACK_TOTAL_BREAD_DISTRIBUTED = 60000;
@@ -28,26 +24,11 @@ export const Interest = () => {
 	const chainConfig = useActiveChain();
 	const [yieldIncrement, setYieldIncrement] = useState(0);
 
-	const {
-		data: totalBreadDistributed = FALLBACK_TOTAL_BREAD_DISTRIBUTED,
-		isPending: totalBreadDistributedPending,
-		error: totalBreadDistributedError,
-	} = useQuery({
-		queryKey: ["total-bread-distributed"],
-		refetchOnWindowFocus: false,
-		placeholderData: keepPreviousData,
-		queryFn: async () => {
-			try {
-				const req = await fetch("/api/total-bread-distributed");
-
-				if (!req.ok) throw Error("Try again");
-
-				return ((await req.json()) as Response)._col0;
-			} catch (error) {
-				throw Error("Try again");
-			}
-		},
-	});
+	// Same subgraph query as the governance page's distribution history.
+	const { totalDistributed } = useDistributions(0);
+	const totalBreadDistributed =
+		totalDistributed ?? FALLBACK_TOTAL_BREAD_DISTRIBUTED;
+	const totalBreadDistributedPending = totalDistributed === undefined;
 
 	const { data: apyData = FALLBACK_APY_VALUE, status: apyStatus } =
 		useVaultAPY();

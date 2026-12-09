@@ -18,10 +18,13 @@ import { ExternalLink } from "@/app/core/components/ExternalLink";
 import { HeroImageCarousel } from "./HeroImageCarousel";
 import { SupportFundButton } from "./SupportFundButton";
 import { HowItWorks } from "../HowItWorks";
+import { useDistributions } from "@/app/governance/useDistributions";
 
-// Where each stat links out to: the BREAD token on Gnosisscan, where the
-// mints and yield claims behind these numbers can be inspected.
+// Where each stat links out to on Gnosisscan: the BREAD token (the mints
+// behind the supporter count) and the yield distributor (each payout).
 const BREAD_GNOSISSCAN_URL = `https://gnosisscan.io/token/${BREAD_ADDRESS}`;
+const DISTRIBUTOR_GNOSISSCAN_URL =
+	"https://gnosisscan.io/address/0xeE95A62b749d8a2520E0128D9b3aCa241269024b";
 const SPARK_URL = "https://app.spark.fi/savings/gnosis/sdai";
 
 // Last-known values, so the hero renders before/without the live sources —
@@ -89,10 +92,9 @@ export function SolidarityHero() {
 		queryKey: ["bread-backers"],
 		queryFn: () => fetchStat("/api/bread-backers"),
 	});
-	const { data: distributed = FALLBACK_DISTRIBUTED } = useQuery({
-		queryKey: ["total-bread-distributed"],
-		queryFn: () => fetchStat("/api/total-bread-distributed"),
-	});
+	// Same subgraph query as the governance page's distribution history.
+	const { totalDistributed } = useDistributions(0);
+	const distributed = Math.floor(totalDistributed ?? FALLBACK_DISTRIBUTED);
 
 	return (
 		// Full-bleed hero. Mobile: full-viewport image with a centered card on
@@ -127,7 +129,7 @@ export function SolidarityHero() {
 							icon={<CoinVerticalIcon size={20} />}
 							value={usd(distributed)}
 							label="Distributed"
-							href={BREAD_GNOSISSCAN_URL}
+							href={DISTRIBUTOR_GNOSISSCAN_URL}
 						/>
 						<HeroStatChip
 							icon={<UsersThreeIcon size={20} />}
