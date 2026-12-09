@@ -1,17 +1,19 @@
 "use client";
 
-import { useState } from "react";
-import dynamic from "next/dynamic";
+import { Suspense, lazy, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Address, MarkeeTheme } from "@markee_team/sdk";
 import { Caption } from "@breadcoop/ui";
 import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { revalidateMarkee } from "./markeeActions";
 
-// Load the SDK only when someone opens the modal.
-const MarkeeModal = dynamic(
-	() => import("@markee_team/sdk/react").then((m) => m.MarkeeModal),
-	{ ssr: false }
+// Load the SDK only when someone opens the modal. React.lazy rather than
+// next/dynamic: next/dynamic adds a require.resolveWeak() for the module,
+// and the SDK only exports "./react" under the "import" condition, so the
+// build fails with "Package path ./react is not exported". The modal is only
+// mounted after a click, so it never renders on the server.
+const MarkeeModal = lazy(() =>
+	import("@markee_team/sdk/react").then((m) => ({ default: m.MarkeeModal }))
 );
 
 // The public page Markee checks for the board marker ("Served on" + 1Hive
@@ -81,20 +83,22 @@ export function MarkeeChangeMessage({ address }: { address: Address }) {
 				<PencilSimpleIcon size={16} />
 			</button>
 			{open && (
-				<MarkeeModal
-					open
-					onClose={() => setOpen(false)}
-					placement={{ kind: "board", chainId: 8453, address }}
-					siteUrl={siteUrl}
-					theme={theme}
-					onEvent={async (event) => {
-						// Only "confirmed" means Markee verified the payment.
-						if (event.type !== "confirmed") return;
-						// Bust the cached fetch, or refresh() returns the old message.
-						await revalidateMarkee();
-						router.refresh();
-					}}
-				/>
+				<Suspense fallback={null}>
+					<MarkeeModal
+						open
+						onClose={() => setOpen(false)}
+						placement={{ kind: "board", chainId: 8453, address }}
+						siteUrl={siteUrl}
+						theme={theme}
+						onEvent={async (event) => {
+							// Only "confirmed" means Markee verified the payment.
+							if (event.type !== "confirmed") return;
+							// Bust the cached fetch, or refresh() returns the old message.
+							await revalidateMarkee();
+							router.refresh();
+						}}
+					/>
+				</Suspense>
 			)}
 		</>
 	);
