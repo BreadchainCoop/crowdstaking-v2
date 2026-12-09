@@ -9,11 +9,15 @@ export const CACHED_MARKEE: RequestInit = {
 	next: { revalidate: 60, tags: [MARKEE_CACHE_TAG] },
 };
 
+// A slow markee.xyz shouldn't hold up a render or the refresh after a payment.
+const MARKEE_TIMEOUT_MS = 5_000;
+
+/** The current Markee message, or null if markee.xyz fails or takes too long. */
 export async function fetchMarkee(init: RequestInit): Promise<MarkeeData | null> {
 	try {
 		const res = await fetch(
 			`https://www.markee.xyz/api/embed/${MARKEE_ADDRESS}`,
-			init
+			{ ...init, signal: AbortSignal.timeout(MARKEE_TIMEOUT_MS) }
 		);
 		if (!res.ok) return null;
 		return (await res.json()) as MarkeeData;
