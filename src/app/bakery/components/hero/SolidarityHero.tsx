@@ -1,7 +1,6 @@
 "use client";
 
 import { ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { formatUnits } from "viem";
 import { Body, Heading4 } from "@breadcoop/ui";
 import {
@@ -10,15 +9,13 @@ import {
 	UsersThreeIcon,
 } from "@phosphor-icons/react";
 
-import { ERC20_ABI } from "@/abi";
 import { BREAD_ADDRESS } from "@/constants";
-import { useRefetchOnBlockChange } from "@/app/core/hooks/useRefetchOnBlockChange";
 import { FALLBACK_APY_VALUE, useVaultAPY } from "@/app/core/hooks/useVaultAPY";
 import { ExternalLink } from "@/app/core/components/ExternalLink";
 import { HeroImageCarousel } from "./HeroImageCarousel";
 import { SupportFundButton } from "./SupportFundButton";
 import { HowItWorks } from "../HowItWorks";
-import { useDistributions } from "@/app/governance/useDistributions";
+import { useBreadStats } from "@/app/core/hooks/useBreadStats";
 
 // Where each stat links out to on Gnosisscan: the BREAD token (the mints
 // behind the supporter count) and the yield distributor (each payout).
@@ -29,17 +26,9 @@ const SPARK_URL = "https://app.spark.fi/savings/gnosis/sdai";
 
 // Last-known values, so the hero renders before/without the live sources —
 // mirrors the fallbacks the existing hero widgets each keep.
-const FALLBACK_CIRCULATION = 458485;
+const FALLBACK_CIRCULATION = 340000;
 const FALLBACK_BACKERS = 309;
 const FALLBACK_DISTRIBUTED = 67677;
-
-// Throws on a non-2xx so React Query records an error (and retries) instead
-// of caching an undefined value from the route's error body.
-async function fetchStat(url: string): Promise<number> {
-	const res = await fetch(url);
-	if (!res.ok) throw new Error(`${url} responded ${res.status}`);
-	return ((await res.json()) as { value: number }).value;
-}
 
 // BREAD is 1:1 with USD, so the token amount is shown directly as USD.
 const usd = (n: number) =>
@@ -73,28 +62,15 @@ function HeroStatChip({
 }
 
 export function SolidarityHero() {
-	// Headline: current circulated BREAD (same source as BreadCirculation).
-	const { data: supplyData } = useRefetchOnBlockChange(
-		BREAD_ADDRESS,
-		ERC20_ABI,
-		"totalSupply",
-		[]
-	);
-	const circulated = supplyData
-		? parseInt(formatUnits(supplyData as bigint, 18))
-		: FALLBACK_CIRCULATION;
-
 	const { data: apyRaw = FALLBACK_APY_VALUE } = useVaultAPY();
 	const apy = Number(formatUnits(apyRaw, 18)) * 100;
 
-	// Same query keys as the existing widgets, so TanStack dedupes the fetches.
-	const { data: backers = FALLBACK_BACKERS } = useQuery({
-		queryKey: ["bread-backers"],
-		queryFn: () => fetchStat("/api/bread-backers"),
-	});
-	// Same subgraph query as the governance page's distribution history.
-	const { totalDistributed } = useDistributions(0);
-	const distributed = Math.floor(totalDistributed ?? FALLBACK_DISTRIBUTED);
+	// Headline, supporters and distributed all come from /api/stats, the
+	// same source as the Backers chip and bread.coop.
+	const { data: stats } = useBreadStats();
+	const circulated = stats?.breadSupply ?? FALLBACK_CIRCULATION;
+	const backers = stats?.supporters ?? FALLBACK_BACKERS;
+	const distributed = stats?.distributed ?? FALLBACK_DISTRIBUTED;
 
 	return (
 		// Full-bleed hero. Mobile: full-viewport image with a centered card on

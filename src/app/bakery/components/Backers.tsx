@@ -2,7 +2,7 @@
 
 import { Body } from "@breadcoop/ui";
 import { Chip } from "./Chip";
-import { useQuery } from "@tanstack/react-query";
+import { useBreadStats } from "@/app/core/hooks/useBreadStats";
 import { ExternalLink } from "@/app/core/components/ExternalLink";
 import AnimatedNumber from "@/app/components/animated-number";
 import { BREAD_ADDRESS } from "@/constants";
@@ -13,16 +13,8 @@ const FALLBACK_BREAD_BACKERS = 309;
 const formatter = (val: number) => val.toFixed(0);
 
 export const ProjectBackers = () => {
-	const { data = FALLBACK_BREAD_BACKERS, isLoading } = useQuery({
-		queryKey: ["bread-backers"],
-		queryFn: async () => {
-			const response = await fetch("/api/bread-backers");
-			if (!response.ok) throw new Error(`Failed to fetch backers: ${response.status}`);
-			const res = (await response.json()) as { value: number };
-
-			return res.value;
-		},
-	});
+	const { data: stats, isLoading } = useBreadStats();
+	const data = stats?.supporters ?? FALLBACK_BREAD_BACKERS;
 
 	return (
 		<ExternalLink
