@@ -14,10 +14,17 @@ import { BREAD_ADDRESS, SUBGRAPH_QUERY_URL } from "@/constants";
 // Block the BREAD token was deployed at; no logs exist before it.
 const BREAD_DEPLOY_BLOCK = BigInt(32842788);
 
-// A public Gnosis RPC that serves full-history eth_getLogs in one request.
-// Many paid RPCs (e.g. QuikNode) cap the block range, so this is separate
-// from the app's wallet RPC and can be overridden per environment.
+// A public Gnosis RPC for the eth_getLogs history scan. It's separate from
+// the app's wallet RPC and can be overridden per environment.
 const RPC_URL = process.env.GNOSIS_LOGS_RPC_URL || "https://rpc.gnosischain.com";
+
+// RPCs cap how many blocks (or results) one eth_getLogs may cover, so the
+// history is read in ranges of this many blocks, a few at a time. Lower it
+// with GNOSIS_LOGS_BLOCK_RANGE if an RPC rejects the range.
+const LOGS_BLOCK_RANGE = BigInt(
+	process.env.GNOSIS_LOGS_BLOCK_RANGE || "500000"
+);
+const LOGS_CONCURRENCY = 4;
 
 const TRANSFER = parseAbiItem(
 	"event Transfer(address indexed from, address indexed to, uint256 value)"
@@ -27,13 +34,15 @@ const CLAIMED_YIELD = parseAbiItem("event ClaimedYield(uint256 amount)");
 const client = createPublicClient({ chain: gnosis, transport: http(RPC_URL) });
 
 /**
- * Unique addresses that minted BREAD between two blocks (inclusive).
+ * Addresses that minted BREAD between two blocks (inclusive), read in one
+ * request per event, so the range must fit within LOGS_BLOCK_RANGE.
  *
  * claimYield() mints the yield to the distributor in the same transaction
  * as ClaimedYield; those mints aren't supporters baking BREAD, so they're
- * left out.
+ * left out. Both logs share a transaction, so they always land in the same
+ * range.
  */
-async function readBackers(fromBlock: bigint, toBlock: bigint) {
+async function readBackersInRange(fromBlock: bigint, toBlock: bigint) {
 	const [mints, claims] = await Promise.all([
 		client.getLogs({
 			address: BREAD_ADDRESS,
@@ -51,11 +60,28 @@ async function readBackers(fromBlock: bigint, toBlock: bigint) {
 	]);
 
 	const claimTxs = new Set(claims.map((log) => log.transactionHash));
-	const backers = new Set(
-		mints
-			.filter((log) => !claimTxs.has(log.transactionHash))
-			.map((log) => log.args.to!.toLowerCase())
-	);
+	return mints
+		.filter((log) => !claimTxs.has(log.transactionHash))
+		.map((log) => log.args.to!.toLowerCase());
+}
+
+/** Unique addresses that minted BREAD between two blocks (inclusive). */
+async function readBackers(fromBlock: bigint, toBlock: bigint) {
+	const ranges: Array<[bigint, bigint]> = [];
+	for (let from = fromBlock; from <= toBlock; from += LOGS_BLOCK_RANGE) {
+		const to = from + LOGS_BLOCK_RANGE - BigInt(1);
+		ranges.push([from, to < toBlock ? to : toBlock]);
+	}
+
+	const backers = new Set<string>();
+	for (let i = 0; i < ranges.length; i += LOGS_CONCURRENCY) {
+		const batch = await Promise.all(
+			ranges
+				.slice(i, i + LOGS_CONCURRENCY)
+				.map(([from, to]) => readBackersInRange(from, to))
+		);
+		batch.flat().forEach((address) => backers.add(address));
+	}
 	return Array.from(backers);
 }
 
