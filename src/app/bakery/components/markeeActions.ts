@@ -1,19 +1,23 @@
 "use server";
 
 import { revalidateTag } from "next/cache";
-import { MARKEE_CACHE_TAG } from "./markeeCache";
+import { CACHED_MARKEE, MARKEE_CACHE_TAG, fetchMarkee } from "./markeeCache";
 
-// Server actions are public endpoints, so anyone could call this in a loop
-// and make every render fetch from markee.xyz. A new message only needs one
-// flush, so flushes closer together than this are skipped. The limit is per
-// server instance, which still caps a loop to a handful of flushes a minute.
-const MIN_INTERVAL_MS = 10_000;
-let lastRevalidatedAt = 0;
-
-/** Drops the cached Markee message so the next render fetches the new one. */
+/**
+ * Drops the cached Markee message so the next render fetches the new one.
+ *
+ * Server actions are public endpoints, so this only flushes when Markee is
+ * actually serving a different message than the cached one. Calling it in
+ * a loop can't keep the cache empty and push every render to markee.xyz.
+ */
 export async function revalidateMarkee() {
-	const now = Date.now();
-	if (now - lastRevalidatedAt < MIN_INTERVAL_MS) return;
-	lastRevalidatedAt = now;
+	const [cached, latest] = await Promise.all([
+		fetchMarkee(CACHED_MARKEE),
+		fetchMarkee({ cache: "no-store" }),
+	]);
+	if (!latest) return;
+	if (latest.message === cached?.message && latest.name === cached?.name) {
+		return;
+	}
 	revalidateTag(MARKEE_CACHE_TAG);
 }

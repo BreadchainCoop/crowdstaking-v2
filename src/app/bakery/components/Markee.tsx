@@ -2,25 +2,10 @@ import { Body, Caption } from "@breadcoop/ui";
 // dist/ssr: context-free icons usable in server components
 import { MegaphoneSimpleIcon } from "@phosphor-icons/react/dist/ssr";
 import { MarkeeChangeMessage } from "./MarkeeChangeMessage";
-import { MARKEE_CACHE_TAG } from "./markeeCache";
+import { CACHED_MARKEE, MARKEE_ADDRESS, fetchMarkee } from "./markeeCache";
 
-export const MARKEE_ADDRESS = "0x87ce8464f3262cbb23ebeb618622b608bdeeae04" as const;
+export { MARKEE_ADDRESS };
 const FALLBACK_MESSAGE = "Be the first to set a message on the Solidarity Fund.";
-
-type MarkeeData = { message?: string; name?: string };
-
-async function getMarkee(): Promise<MarkeeData | null> {
-	try {
-		const res = await fetch(
-			`https://www.markee.xyz/api/embed/${MARKEE_ADDRESS}`,
-			{ next: { revalidate: 60, tags: [MARKEE_CACHE_TAG] } }
-		);
-		if (!res.ok) return null;
-		return (await res.json()) as MarkeeData;
-	} catch {
-		return null;
-	}
-}
 
 export const Markee = async ({
 	variant = "card",
@@ -28,7 +13,7 @@ export const Markee = async ({
 	// "banner": a slim bar, used as the sticky top-of-screen overlay.
 	variant?: "card" | "banner";
 }) => {
-	const data = await getMarkee();
+	const data = await fetchMarkee(CACHED_MARKEE);
 	const message = data?.message || FALLBACK_MESSAGE;
 
 	if (variant === "banner") {
