@@ -6,6 +6,7 @@ import { BREAD_ABI } from "@/abi";
 import { BREAD_ADDRESS } from "@/constants";
 import { publicConfig } from "./WagmiProvider/config/publicConfig";
 import { useSponsoredTx } from "./useSponsoredTx";
+import { useRefreshBackersAfterBake } from "./useRefreshBackersAfterBake";
 
 const GNOSIS_CHAIN_ID = 100;
 
@@ -17,6 +18,7 @@ const GNOSIS_CHAIN_ID = 100;
  */
 export function useAutoBakeBread() {
 	const { sendSponsoredTransaction } = useSponsoredTx();
+	const refreshBackers = useRefreshBackersAfterBake();
 	const publicClient = usePublicClient({
 		config: publicConfig,
 		chainId: GNOSIS_CHAIN_ID,
@@ -43,6 +45,7 @@ export function useAutoBakeBread() {
 		);
 
 		await publicClient?.waitForTransactionReceipt({ hash: hash as Hex });
+		refreshBackers();
 
 		return hash;
 	};
