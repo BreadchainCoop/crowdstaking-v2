@@ -7,7 +7,6 @@ import { Body, Heading2, Heading4, LiftedButton } from "@breadcoop/ui";
 import clsx from "clsx";
 import { WRAPPER_CLASSES } from "./core/util/classes";
 import { ProjectBackers } from "./bakery/components/Backers";
-import { MonthlyVoters } from "./bakery/components/MonthlyVoters";
 import { ViewAnalytics } from "./bakery/components/Analytics";
 import { HowItWorks } from "./bakery/components/HowItWorks";
 import Actions from "./bakery/components/Actions";
@@ -50,7 +49,6 @@ export default function Home() {
 						<div>
 							<div className="flex items-center justify-start flex-wrap gap-4">
 								<ProjectBackers />
-								{/* <MonthlyVoters /> */}
 							</div>
 							<Body className="my-5 text-surface-grey-2 text-xs">
 								This is the total people that can decide where
