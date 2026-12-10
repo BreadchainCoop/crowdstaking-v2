@@ -39,7 +39,7 @@ function DesktopNavigation({ currentPath }: { currentPath: string }) {
 				)}
 				{/* <LiftedButton className="h-14 mt-0.5" rightIcon={<SignIn />}>Sign in</LiftedButton> */}
 				{/* <DesktopNavigationLink
-        href="https://dune.com/bread_cooperative/solidarity"
+        href="https://gnosisscan.io/token/0xa555d5344f6FB6c65da19e403Cb4c1eC4a1a5Ee3"
         isExternal
       >
         Analytics <span className="ml-2"></span>
