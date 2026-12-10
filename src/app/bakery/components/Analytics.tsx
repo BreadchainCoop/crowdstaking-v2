@@ -14,7 +14,7 @@ export const ViewAnalytics = () => {
 				className="border border-black !py-1 px-4 !h-8"
 				onClick={() => {
 					window.open(
-						"https://dune.com/bread_cooperative/solidarity",
+						"https://gnosisscan.io/token/0xa555d5344f6FB6c65da19e403Cb4c1eC4a1a5Ee3",
 						"_blank",
 						"noopener,noreferrer"
 					);
