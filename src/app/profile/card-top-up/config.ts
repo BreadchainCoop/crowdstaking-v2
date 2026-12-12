@@ -57,7 +57,7 @@ export const CARD_TOP_UP_DEFAULTS = {
 /** Rules saved with the earlier 0.5% cushion still count as "keep at X". */
 const KEEP_MODE_CUSHIONS_BPS = [CARD_TOP_UP_DEFAULTS.cushionBps, BigInt(50)];
 
-export const AMOUNT_PRESETS = [50, 100, 200, 500];
+export const AMOUNT_PRESETS = [100, 200, 500];
 
 export const cardTopUpAbi = parseAbi([
 	"function configs(address) view returns (address card, uint96 threshold, uint96 target, uint96 maxBreadPerTopUp, uint32 minInterval, uint16 maxSlippageBps, uint40 lastTopUp)",
