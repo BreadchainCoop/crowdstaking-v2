@@ -36,6 +36,7 @@ import { useActiveChain } from "@/app/core/hooks/useActiveChain";
 import { copyToClipboard } from "@/utils/copy-to-clipboard";
 import { GNOSIS_LINK } from "@/constants";
 import { useAccountHistory, AccountHistoryEntry } from "./useAccountHistory";
+import { CardTopUpCard } from "./card-top-up/CardTopUpCard";
 
 const CARD_CLASSES = "bg-paper-0 border border-paper-2 p-5";
 
@@ -193,6 +194,11 @@ export function ProfilePage() {
             </StatCard>
           </div>
         </div>
+
+        {/* ── Card auto top-up ── */}
+        {user.features.cardTopUp && userAddress && (
+          <CardTopUpCard address={userAddress} />
+        )}
 
         {/* ── Account history ── */}
         <AccountHistoryCard address={userAddress} />

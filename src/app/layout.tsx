@@ -23,6 +23,7 @@ const features = {
   votingHistory: parseFeatureVar(process.env.FEATURE_VOTING_HISTORY),
   lpVaults: parseFeatureVar(process.env.FEATURE_LP_VAULTS),
   bridge: parseFeatureVar(process.env.FEATURE_BRIDGE),
+  cardTopUp: parseFeatureVar(process.env.FEATURE_CARD_TOP_UP),
 };
 
 export type Features = {
