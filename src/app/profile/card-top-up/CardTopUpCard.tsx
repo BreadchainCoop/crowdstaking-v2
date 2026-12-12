@@ -190,7 +190,7 @@ function TopUpForm({
 	const [amount, setAmount] = useState(
 		state.configured
 			? formatUnits(keep ? state.threshold : state.target, 18)
-			: "200"
+			: ""
 	);
 	const [check, setCheck] = useState<CardCheck>({ kind: "empty" });
 
@@ -268,19 +268,22 @@ function TopUpForm({
 			<CardCheckNote check={check} />
 
 			<div className={FIELD_CLASSES}>
-				<Body className="text-surface-grey">Keep my card at</Body>
-				<div className="flex items-center gap-1">
+				<label htmlFor="card-top-up-amount">
+					<Body className="text-surface-grey">Keep my card at</Body>
+				</label>
+				<div className="flex items-center gap-2 border border-paper-2 bg-paper-1 px-3 py-2 focus-within:border-primary-orange">
 					<span className="text-2xl font-bold text-surface-ink">€</span>
 					<input
+						id="card-top-up-amount"
 						value={amount}
 						onChange={(e) => setAmount(sanitizeInputValue(e.target.value))}
 						inputMode="decimal"
-						placeholder="200"
-						aria-label="Amount in euros"
-						className="w-full bg-transparent text-2xl font-bold text-surface-ink outline-none placeholder:text-surface-grey"
+						placeholder="Type any amount"
+						className="w-full bg-transparent text-2xl font-bold text-surface-ink outline-none placeholder:text-surface-grey placeholder:font-normal"
 					/>
 				</div>
-				<div className="flex flex-wrap gap-2 pt-1">
+				<div className="flex flex-wrap items-center gap-2 pt-1">
+					<Body className="text-surface-grey text-sm">Or pick one:</Body>
 					{AMOUNT_PRESETS.map((p) => (
 						<button
 							key={p}
