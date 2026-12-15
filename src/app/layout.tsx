@@ -24,6 +24,7 @@ const features = {
   lpVaults: parseFeatureVar(process.env.FEATURE_LP_VAULTS),
   bridge: parseFeatureVar(process.env.FEATURE_BRIDGE),
   cardTopUp: parseFeatureVar(process.env.FEATURE_CARD_TOP_UP),
+  cardBankDetails: parseFeatureVar(process.env.FEATURE_CARD_BANK_DETAILS),
 };
 
 export type Features = {

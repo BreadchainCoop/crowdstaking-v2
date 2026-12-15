@@ -50,6 +50,7 @@ const ConnectedUserContext = createContext<{
       lpVaults: false,
       bridge: false,
       cardTopUp: false,
+      cardBankDetails: false,
     },
   },
   isSafe: false,
