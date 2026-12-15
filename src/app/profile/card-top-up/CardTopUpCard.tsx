@@ -18,6 +18,7 @@ import {
 	withCushion,
 } from "./config";
 import { CardCheck, CardTopUpState, useCardTopUp } from "./useCardTopUp";
+import { CardBankDetails } from "./CardBankDetails";
 
 const CARD_CLASSES = "bg-paper-0 border border-paper-2 p-5 md:p-8";
 const FIELD_CLASSES =
@@ -34,7 +35,13 @@ const usd = (wei: bigint) => `$${formatBalance(Number(formatUnits(wei, 18)), 2)}
  * "Card auto top-up" on the account page: keep a Rebind card funded from the
  * user's BREAD balance.
  */
-export function CardTopUpCard({ address }: { address: Address }) {
+export function CardTopUpCard({
+	address,
+	showBankDetails = false,
+}: {
+	address: Address;
+	showBankDetails?: boolean;
+}) {
 	const topUp = useCardTopUp(address);
 	const [editing, setEditing] = useState(false);
 	const { state, isLoading } = topUp;
@@ -74,6 +81,8 @@ export function CardTopUpCard({ address }: { address: Address }) {
 					onCancel={state.configured ? () => setEditing(false) : undefined}
 				/>
 			)}
+
+			{showBankDetails && <CardBankDetails card={state?.card} />}
 		</div>
 	);
 }

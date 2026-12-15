@@ -197,7 +197,10 @@ export function ProfilePage() {
 
         {/* ── Card auto top-up ── */}
         {user.features.cardTopUp && userAddress && (
-          <CardTopUpCard address={userAddress} />
+          <CardTopUpCard
+            address={userAddress}
+            showBankDetails={user.features.cardBankDetails}
+          />
         )}
 
         {/* ── Account history ── */}
