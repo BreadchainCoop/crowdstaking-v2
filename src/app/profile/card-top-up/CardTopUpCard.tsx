@@ -47,7 +47,7 @@ export function CardTopUpCard({
 	const [open, setOpen] = useState(false);
 	const { state, isLoading } = topUp;
 
-	// Someone without a rule sees a single "Have a Rebind card?" button first;
+	// Someone without a rule sees a single "spend your BREAD" button first;
 	// it opens a short explainer and the form.
 	if (!isLoading && state && !state.configured) {
 		return (
@@ -59,13 +59,13 @@ export function CardTopUpCard({
 					aria-controls="card-top-up-setup"
 					className="group flex w-full items-center gap-4 text-left"
 				>
-					<CardIcon />
+					<CardIcon className="hidden sm:flex" />
 					<span className="flex flex-1 flex-col gap-1">
 						<Heading2 className="font-breadDisplay font-black text-surface-ink text-2xl tracking-[-0.02em] group-hover:text-orange-2">
-							Have a Rebind card?
+							Want to spend your BREAD on everyday purchases?
 						</Heading2>
 						<Body className="text-surface-grey">
-							Spend your BREAD with it. We keep it topped up for you.
+							Link a Rebind card and we&apos;ll keep it topped up from your BREAD.
 						</Body>
 					</span>
 					<CaretDownIcon
@@ -118,9 +118,9 @@ export function CardTopUpCard({
 	);
 }
 
-function CardIcon() {
+function CardIcon({ className = "flex" }: { className?: string }) {
 	return (
-		<span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-paper-1 text-orange-2">
+		<span className={clsx(className, "size-12 shrink-0 items-center justify-center rounded-full bg-paper-1 text-orange-2")}>
 			<CreditCardIcon size={24} />
 		</span>
 	);
