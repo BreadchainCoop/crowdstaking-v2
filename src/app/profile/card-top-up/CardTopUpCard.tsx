@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import clsx from "clsx";
 import { Address, formatUnits, getAddress, parseUnits } from "viem";
 import { Body, Heading2, LiftedButton } from "@breadcoop/ui";
-import { CreditCardIcon } from "@phosphor-icons/react";
+import { CaretDownIcon, CreditCardIcon } from "@phosphor-icons/react";
 
 import { useTokenBalances } from "@/app/core/context/TokenBalanceContext/TokenBalanceContext";
 import { useToast } from "@/app/core/context/ToastContext/ToastContext";
@@ -44,29 +44,60 @@ export function CardTopUpCard({
 }) {
 	const topUp = useCardTopUp(address);
 	const [editing, setEditing] = useState(false);
+	const [open, setOpen] = useState(false);
 	const { state, isLoading } = topUp;
+
+	// Someone without a rule sees a single "Have a Rebind card?" button first;
+	// it opens a short explainer and the form.
+	if (!isLoading && state && !state.configured) {
+		return (
+			<div className={clsx(CARD_CLASSES, "flex flex-col gap-6")}>
+				<button
+					type="button"
+					onClick={() => setOpen((o) => !o)}
+					aria-expanded={open}
+					aria-controls="card-top-up-setup"
+					className="group flex w-full items-center gap-4 text-left"
+				>
+					<CardIcon />
+					<span className="flex flex-1 flex-col gap-1">
+						<Heading2 className="font-breadDisplay font-black text-surface-ink text-2xl tracking-[-0.02em] group-hover:text-orange-2">
+							Have a Rebind card?
+						</Heading2>
+						<Body className="text-surface-grey">
+							Spend your BREAD with it. We keep it topped up for you.
+						</Body>
+					</span>
+					<CaretDownIcon
+						size={24}
+						className={clsx("shrink-0 text-orange-2 transition-transform", open && "rotate-180")}
+					/>
+				</button>
+
+				{open && (
+					<div id="card-top-up-setup" className="flex flex-col gap-6">
+						<HowItWorks />
+						<TopUpForm state={state} topUp={topUp} onDone={() => setOpen(false)} />
+					</div>
+				)}
+
+				{showBankDetails && open && <CardBankDetails card={state.card} />}
+			</div>
+		);
+	}
 
 	return (
 		<div className={clsx(CARD_CLASSES, "flex flex-col gap-6")}>
-			<div className="flex items-start gap-4">
-				<span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-paper-1 text-orange-2">
-					<CreditCardIcon size={24} />
-				</span>
-				<div className="flex flex-col gap-1">
-					<Heading2 className="font-breadDisplay font-black text-surface-ink text-2xl tracking-[-0.02em]">
-						Card auto top-up
-					</Heading2>
-					<Body className="text-surface-grey">
-						Keep your Rebind card topped up from your BREAD. Pick an amount
-						once. Whenever your card drops below it, we swap BREAD to euros
-						and refill it.
-					</Body>
-				</div>
+			<div className="flex items-center gap-4">
+				<CardIcon />
+				<Heading2 className="font-breadDisplay font-black text-surface-ink text-2xl tracking-[-0.02em]">
+					Card auto top-up
+				</Heading2>
 			</div>
 
 			{isLoading || !state ? (
 				<Body className="text-surface-grey">Loading…</Body>
-			) : state.configured && !editing ? (
+			) : !editing ? (
 				<TopUpDashboard
 					state={state}
 					pending={topUp.pending}
@@ -78,12 +109,40 @@ export function CardTopUpCard({
 					state={state}
 					topUp={topUp}
 					onDone={() => setEditing(false)}
-					onCancel={state.configured ? () => setEditing(false) : undefined}
+					onCancel={() => setEditing(false)}
 				/>
 			)}
 
 			{showBankDetails && <CardBankDetails card={state?.card} />}
 		</div>
+	);
+}
+
+function CardIcon() {
+	return (
+		<span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-paper-1 text-orange-2">
+			<CreditCardIcon size={24} />
+		</span>
+	);
+}
+
+const HOW_IT_WORKS = [
+	["Your BREAD stays in your account", "It keeps supporting the Solidarity Fund until you spend it."],
+	["You choose how much to keep on your card", "When your card drops below that amount, we swap just enough BREAD to euros and send it to your card."],
+	["You stay in control", "Your BREAD can only go to your own card, at most once an hour. Turn it off any time."],
+] as const;
+
+function HowItWorks() {
+	return (
+		<ol className="grid grid-cols-1 gap-3 md:grid-cols-3">
+			{HOW_IT_WORKS.map(([title, text], i) => (
+				<li key={title} className="bg-paper-1 p-4 flex flex-col gap-1">
+					<span className="font-breadDisplay font-black text-orange-2 text-xl">{i + 1}</span>
+					<Body bold className="text-surface-ink">{title}</Body>
+					<Body className="text-surface-grey text-sm">{text}</Body>
+				</li>
+			))}
+		</ol>
 	);
 }
 
