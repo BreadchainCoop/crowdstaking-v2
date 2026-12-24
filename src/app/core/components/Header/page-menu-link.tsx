@@ -27,7 +27,11 @@ const PageMenuLink = ({
 
 	if (!href) {
 		return (
-			<button type="button" onClick={onClick} className={classList}>
+			<button
+				type="button"
+				onClick={onClick}
+				className={clsx(classList, "text-left md:text-center")}
+			>
 				{children}
 			</button>
 		);
